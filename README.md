@@ -251,3 +251,11 @@ addresses.
 MIT. See [LICENSE](LICENSE).
 
 Copyright (c) 2026 quatric
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
