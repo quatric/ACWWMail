@@ -95,14 +95,10 @@ def encode_text(text: str, size: int | None = None) -> bytes:
         try:
             out.append(ENCODE[ch])
         except KeyError:
-            raise ValueError(
-                "character %r has no Wild World encoding" % ch
-            ) from None
+            raise ValueError("character %r has no Wild World encoding" % ch) from None
     if size is not None:
         if len(out) > size:
-            raise ValueError(
-                "encoded text is %d bytes, field holds %d" % (len(out), size)
-            )
+            raise ValueError("encoded text is %d bytes, field holds %d" % (len(out), size))
         out.extend(b"\0" * (size - len(out)))
     return bytes(out)
 
@@ -115,19 +111,19 @@ def encode_text(text: str, size: int | None = None) -> bytes:
 def compute_hash(buf: bytes, hash_off: int) -> bytes:
     """HMAC-MD5 over *buf* with the 16 bytes at *hash_off* zeroed."""
     d = bytearray(buf)
-    d[hash_off:hash_off + HASH_LEN] = b"\0" * HASH_LEN
+    d[hash_off : hash_off + HASH_LEN] = b"\0" * HASH_LEN
     return hmac.new(HMAC_KEY, bytes(d), hashlib.md5).digest()
 
 
 def sign(buf: bytes, hash_off: int) -> bytes:
     """Return *buf* with a freshly computed hash written in at *hash_off*."""
     d = bytearray(buf)
-    d[hash_off:hash_off + HASH_LEN] = compute_hash(bytes(d), hash_off)
+    d[hash_off : hash_off + HASH_LEN] = compute_hash(bytes(d), hash_off)
     return bytes(d)
 
 
 def verify(buf: bytes, hash_off: int) -> bool:
-    stored = buf[hash_off:hash_off + HASH_LEN]
+    stored = buf[hash_off : hash_off + HASH_LEN]
     return hmac.compare_digest(stored, compute_hash(buf, hash_off))
 
 
@@ -157,14 +153,14 @@ class BbsFile:
         if check and not verify(buf, BBS_HASH):
             raise BadHash("forest_bbs hash mismatch")
         return cls(
-            text=decode_text(buf[BBS_TEXT:BBS_TEXT + BBS_TEXT_LEN]),
-            serial=int.from_bytes(buf[BBS_SERIAL:BBS_SERIAL + 2], "little"),
+            text=decode_text(buf[BBS_TEXT : BBS_TEXT + BBS_TEXT_LEN]),
+            serial=int.from_bytes(buf[BBS_SERIAL : BBS_SERIAL + 2], "little"),
         )
 
     def build(self) -> bytes:
         buf = bytearray(BBS_SIZE)
-        buf[BBS_TEXT:BBS_TEXT + BBS_TEXT_LEN] = encode_text(self.text, BBS_TEXT_LEN)
-        buf[BBS_SERIAL:BBS_SERIAL + 2] = self.serial.to_bytes(2, "little")
+        buf[BBS_TEXT : BBS_TEXT + BBS_TEXT_LEN] = encode_text(self.text, BBS_TEXT_LEN)
+        buf[BBS_SERIAL : BBS_SERIAL + 2] = self.serial.to_bytes(2, "little")
         return sign(bytes(buf), BBS_HASH)
 
 
@@ -183,8 +179,8 @@ class NameRef:
     @classmethod
     def parse(cls, buf: bytes, off: int) -> "NameRef":
         return cls(
-            id=int.from_bytes(buf[off:off + 2], "little"),
-            name=decode_text(buf[off + 2:off + 10]),
+            id=int.from_bytes(buf[off : off + 2], "little"),
+            name=decode_text(buf[off + 2 : off + 10]),
         )
 
     def pack(self) -> bytes:
@@ -247,7 +243,7 @@ class MailFile:
             raise ValueError("expected %#x bytes, got %#x" % (MAIL_SIZE, len(buf)))
         if check and not verify(buf, MAIL_HASH):
             raise BadHash("forest_mail hash mismatch")
-        u16 = lambda o: int.from_bytes(buf[o:o + 2], "little")
+        u16 = lambda o: int.from_bytes(buf[o : o + 2], "little")
         return cls(
             unk_00=int.from_bytes(buf[0x00:0x04], "little"),
             recipient_town=NameRef.parse(buf, 0x04),
@@ -287,7 +283,7 @@ class MailFile:
         buf[0xEC:0xF0] = self.unk_ec
         buf[0xF0:0xF2] = self.attached_item.to_bytes(2, "little")
         buf[0xF2:0xF4] = self.unk_f2.to_bytes(2, "little")
-        buf[MAIL_SERIAL:MAIL_SERIAL + 2] = self.serial.to_bytes(2, "little")
+        buf[MAIL_SERIAL : MAIL_SERIAL + 2] = self.serial.to_bytes(2, "little")
         buf[0x106:0x108] = self.pad.to_bytes(2, "little")
         return sign(bytes(buf), MAIL_HASH)
 
@@ -302,8 +298,7 @@ def _kind(buf: bytes) -> str:
         return "bbs"
     if len(buf) == MAIL_SIZE:
         return "mail"
-    raise SystemExit("unrecognised size %#x (want %#x or %#x)"
-                     % (len(buf), BBS_SIZE, MAIL_SIZE))
+    raise SystemExit("unrecognised size %#x (want %#x or %#x)" % (len(buf), BBS_SIZE, MAIL_SIZE))
 
 
 def cmd_show(args) -> int:
@@ -312,8 +307,7 @@ def cmd_show(args) -> int:
     off = BBS_HASH if kind == "bbs" else MAIL_HASH
     ok = verify(buf, off)
     print("file    : %s (%s, %#x bytes)" % (args.file, kind, len(buf)))
-    print("hash    : %s  %s" % (buf[off:off + HASH_LEN].hex(),
-                                "OK" if ok else "MISMATCH"))
+    print("hash    : %s  %s" % (buf[off : off + HASH_LEN].hex(), "OK" if ok else "MISMATCH"))
     if not ok:
         print("expected: %s" % compute_hash(buf, off).hex())
     if kind == "bbs":
@@ -324,12 +318,10 @@ def cmd_show(args) -> int:
     else:
         m = MailFile.parse(buf, check=False)
         print("serial  : %d (0x%04x)" % (m.serial, m.serial))
-        for n in ("recipient_town", "recipient_player",
-                  "sender_town", "sender_player"):
+        for n in ("recipient_town", "recipient_player", "sender_town", "sender_player"):
             r = getattr(m, n)
             print("%-16s: id=0x%04x name=%r" % (n, r.id, r.name))
-        print("attached_item   : 0x%04X%s"
-              % (m.attached_item, " (none)" if m.attached_item == NO_ITEM else ""))
+        print("attached_item   : 0x%04X%s" % (m.attached_item, " (none)" if m.attached_item == NO_ITEM else ""))
         print("unk_ec          : %s" % m.unk_ec.hex())
         print("--- greeting ---\n%s" % m.greeting)
         print("--- body ---\n%s" % m.body)
@@ -342,8 +334,7 @@ def cmd_sign(args) -> int:
     off = BBS_HASH if _kind(buf) == "bbs" else MAIL_HASH
     out = sign(buf, off)
     open(args.out or args.file, "wb").write(out)
-    print("wrote %s (hash %s)" % (args.out or args.file,
-                                  out[off:off + HASH_LEN].hex()))
+    print("wrote %s (hash %s)" % (args.out or args.file, out[off : off + HASH_LEN].hex()))
     return 0
 
 
@@ -351,8 +342,10 @@ def cmd_bbs(args) -> int:
     text = open(args.text, encoding="utf-8").read() if args.text else sys.stdin.read()
     buf = BbsFile(text=text.rstrip("\n"), serial=args.serial).build()
     open(args.out, "wb").write(buf)
-    print("wrote %s (%#x bytes, serial %d, hash %s)"
-          % (args.out, len(buf), args.serial, buf[BBS_HASH:BBS_HASH + HASH_LEN].hex()))
+    print(
+        "wrote %s (%#x bytes, serial %d, hash %s)"
+        % (args.out, len(buf), args.serial, buf[BBS_HASH : BBS_HASH + HASH_LEN].hex())
+    )
     return 0
 
 
@@ -371,8 +364,10 @@ def cmd_mail(args) -> int:
     base.serial = args.serial
     buf = base.build()
     open(args.out, "wb").write(buf)
-    print("wrote %s (%#x bytes, serial %d, hash %s)"
-          % (args.out, len(buf), args.serial, buf[MAIL_HASH:MAIL_HASH + HASH_LEN].hex()))
+    print(
+        "wrote %s (%#x bytes, serial %d, hash %s)"
+        % (args.out, len(buf), args.serial, buf[MAIL_HASH : MAIL_HASH + HASH_LEN].hex())
+    )
     return 0
 
 
@@ -391,8 +386,9 @@ def main(argv=None) -> int:
 
     s = sub.add_parser("bbs", help="build a forest_bbs file from text")
     s.add_argument("-t", "--text", help="UTF-8 text file (default: stdin)")
-    s.add_argument("-s", "--serial", type=int, required=True,
-                   help="dedup id; must differ from the last one the game saw")
+    s.add_argument(
+        "-s", "--serial", type=int, required=True, help="dedup id; must differ from the last one the game saw"
+    )
     s.add_argument("-o", "--out", required=True)
     s.set_defaults(func=cmd_bbs)
 
@@ -401,9 +397,12 @@ def main(argv=None) -> int:
     s.add_argument("-b", "--body", help="UTF-8 text file for the letter body")
     s.add_argument("-g", "--greeting")
     s.add_argument("-c", "--closing")
-    s.add_argument("-i", "--item", type=lambda x: int(x, 0),
-                   help="attached item id, e.g. 0x3310 or 13072 "
-                        "(default: keep the template's item)")
+    s.add_argument(
+        "-i",
+        "--item",
+        type=lambda x: int(x, 0),
+        help="attached item id, e.g. 0x3310 or 13072 (default: keep the template's item)",
+    )
     s.add_argument("-s", "--serial", type=int, required=True)
     s.add_argument("-o", "--out", required=True)
     s.set_defaults(func=cmd_mail)
