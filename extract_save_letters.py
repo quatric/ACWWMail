@@ -39,7 +39,7 @@ def find_letters(data: bytes) -> list[bytes]:
     while i != -1:
         base = i - GREETING_OFF
         if base >= 0 and base + LETTER_LEN <= len(data):
-            seen.setdefault(data[base:base + LETTER_LEN], base)
+            seen.setdefault(data[base : base + LETTER_LEN], base)
         i = data.find(needle, i + 1)
     return list(seen)
 
@@ -61,9 +61,8 @@ def is_wellformed(m: MailFile) -> bool:
         return False
     if not (m.greeting.startswith("Dear") and m.body and m.closing):
         return False
-    for ref in (m.recipient_town, m.recipient_player,
-                m.sender_town, m.sender_player):
-        if "\\x" in ref.name:          # unmapped bytes -> not a real name
+    for ref in (m.recipient_town, m.recipient_player, m.sender_town, m.sender_player):
+        if "\\x" in ref.name:  # unmapped bytes -> not a real name
             return False
     return True
 
@@ -71,10 +70,8 @@ def is_wellformed(m: MailFile) -> bool:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("saves", nargs="+")
-    p.add_argument("--fields", action="store_true",
-                   help="tabulate the unidentified fields instead of listing text")
-    p.add_argument("--all", action="store_true",
-                   help="include malformed hits (false positives from body text)")
+    p.add_argument("--fields", action="store_true", help="tabulate the unidentified fields instead of listing text")
+    p.add_argument("--all", action="store_true", help="include malformed hits (false positives from body text)")
     args = p.parse_args(argv)
 
     found = []
@@ -125,10 +122,8 @@ def main(argv=None) -> int:
     for name, m in found:
         item = "" if m.attached_item == NO_ITEM else "  item=0x%04X" % m.attached_item
         print("--- %s%s" % (name, item))
-        print("    to   %-9s of %s" % (m.recipient_player.name or "(blank)",
-                                       m.recipient_town.name or "(blank)"))
-        print("    from %-9s of %s" % (m.sender_player.name or "(blank)",
-                                       m.sender_town.name or "(blank)"))
+        print("    to   %-9s of %s" % (m.recipient_player.name or "(blank)", m.recipient_town.name or "(blank)"))
+        print("    from %-9s of %s" % (m.sender_player.name or "(blank)", m.sender_town.name or "(blank)"))
         print("    %s" % m.greeting)
         for line in m.body.split("\n"):
             print("      %s" % line)
